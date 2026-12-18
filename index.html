@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Таємний Санта</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<style>
+  :root{
+    --bg:#0f2a22; --bg2:#143a2f; --card:#fffaf2; --ink:#1d2a25; --muted:#6b756f;
+    --red:#c8323c; --red2:#a8232d; --gold:#e8b84a; --line:#e8dfd0; --me:#c8323c; --them:#eef3ef;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  html{background:var(--bg)}
+  body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);
+    background:radial-gradient(ellipse at top,var(--bg2),var(--bg) 70%) fixed;min-height:100vh;overflow-x:hidden}
+  .snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  .flake{position:absolute;top:-20px;color:#fff;opacity:.7;animation:fall linear infinite}
+  @keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+  .wrap{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:28px 16px 60px}
+  h1{color:#fff;text-align:center;font-size:30px;margin:8px 0 4px;letter-spacing:.5px}
+  .sub{color:#cfe3d9;text-align:center;margin:0 0 22px;font-size:15px}
+  .garland{text-align:center;font-size:22px;letter-spacing:6px;margin-bottom:6px}
+  .card{background:var(--card);border-radius:18px;padding:22px;box-shadow:0 12px 40px rgba(0,0,0,.35);margin-bottom:16px}
+  .card h2{margin:0 0 12px;font-size:19px}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+  input,textarea{width:100%;font:inherit;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+  input:focus,textarea:focus{outline:none;border-color:var(--red)}
+  textarea{resize:vertical;min-height:80px}
+  button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 18px;background:var(--red);color:#fff;font-weight:600}
+  button:hover{background:var(--red2)}
+  button.ghost{background:transparent;color:var(--red);border:1.5px solid var(--red)}
+  button.ghost:hover{background:#fbeaea}
+  button.small{padding:7px 12px;font-size:13px}
+  button:disabled{opacity:.5;cursor:default}
+  .row{display:flex;gap:10px;align-items:center}
+  .row>*{flex:1}
+  .err{color:var(--red);font-size:14px;margin-top:10px;min-height:18px}
+  .ok{color:#1d7a4a;font-size:14px;margin-top:8px;min-height:18px}
+  .link{background:none;color:#cfe3d9;padding:6px;font-weight:400;text-decoration:underline;display:block;margin:6px auto}
+  .link:hover{background:none;color:#fff}
+  .hidden{display:none!important}
+  .hello{display:flex;justify-content:space-between;align-items:center;color:#fff;margin-bottom:14px}
+  .hello b{font-size:20px}
+  .info{display:flex;gap:10px;margin-bottom:16px}
+  .pill{flex:1;background:rgba(255,255,255,.08);color:#fff;border-radius:14px;padding:10px 14px;font-size:13px}
+  .pill span{display:block;font-size:17px;font-weight:600;margin-top:2px;color:var(--gold)}
+  .big{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+  .bigbtn{background:var(--card);color:var(--ink);border-radius:18px;padding:20px 14px;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.3);position:relative}
+  .bigbtn:hover{background:#fff}
+  .bigbtn .ico{font-size:40px;display:block}
+  .bigbtn .t{font-size:17px;font-weight:700;display:block;margin-top:6px}
+  .bigbtn .d{font-size:12px;color:var(--muted);font-weight:400;display:block;margin-top:4px}
+  .bigbtn.active{outline:3px solid var(--gold)}
+  .badge{position:absolute;top:10px;right:12px;background:var(--red);color:#fff;border-radius:20px;font-size:12px;padding:2px 8px}
+  .reveal{text-align:center;padding:8px 0 4px}
+  .reveal .n{font-size:30px;font-weight:800;color:var(--red);margin:6px 0}
+  .wishbox{background:#fff;border:1.5px dashed var(--line);border-radius:12px;padding:12px;white-space:pre-wrap;font-size:15px;min-height:44px}
+  .chat{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow-y:auto;padding:4px 2px 8px;margin-bottom:10px}
+  .msg{max-width:82%;padding:9px 13px;border-radius:16px;font-size:15px;line-height:1.35;white-space:pre-wrap;word-wrap:break-word}
+  .msg .who{display:block;font-size:11px;opacity:.7;margin-bottom:2px}
+  .msg.me{align-self:flex-end;background:var(--me);color:#fff;border-bottom-right-radius:4px}
+  .msg.them{align-self:flex-start;background:var(--them);border-bottom-left-radius:4px}
+  .empty{color:var(--muted);text-align:center;font-size:14px;padding:16px 0}
+  .composer{display:flex;gap:8px}
+  .composer textarea{min-height:46px;height:46px;flex:1}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
+  th{font-size:12px;color:var(--muted);font-weight:600}
+  .check{padding:12px 14px;border-radius:12px;font-weight:600;margin-bottom:12px}
+  .check.good{background:#e3f4ea;color:#1d7a4a}
+  .check.bad{background:#fbe3e3;color:var(--red)}
+  code{background:#f2ece1;padding:3px 7px;border-radius:7px;font-size:14px}
+  .muted{color:var(--muted);font-size:13px}
+  .setupnote{background:#fff3d6;border-radius:12px;padding:14px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="snow" id="snow"></div>
+<div class="wrap">
+  <div class="garland">🔴🟡🟢🔴🟡🟢🔴</div>
+  <h1>Таємний Санта</h1>
+  <p class="sub" id="subtitle">Увійди своїм паролем, щоб дізнатися, кому ти даруєш подарунок</p>
+
+  <div class="card hidden" id="noconfig">
+    <h2>Майже готово</h2>
+    <div class="setupnote">Сайт ще не підключено до таблиці. Встав адресу скрипта Google у файл <code>index.html</code> (рядок <code>SCRIPT_URL</code>).</div>
+  </div>
+
+  <!-- Вхід -->
+  <div class="card hidden" id="login">
+    <h2>Вхід</h2>
+    <label for="pw">Твій пароль</label>
+    <input id="pw" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="наприклад: snow-tiger-47">
+    <div class="err" id="loginErr"></div>
+    <button id="loginBtn" style="width:100%">Увійти</button>
+  </div>
+
+  <!-- Учасник -->
+  <div class="hidden" id="player">
+    <div class="hello"><b id="pName"></b><button class="small ghost" style="color:#fff;border-color:#fff" id="logout1">Вийти</button></div>
+    <div class="info" id="pInfo"></div>
+    <div class="big">
+      <button class="bigbtn" id="btnMySanta"><span class="ico">🎅</span><span class="t">Твій Санта</span><span class="d">Чат з тим, хто дарує тобі</span><span class="badge hidden" id="badgeMySanta"></span></button>
+      <button class="bigbtn" id="btnIAmSanta"><span class="ico">🎁</span><span class="t">Ти Санта</span><span class="d">Кому даруєш ти</span><span class="badge hidden" id="badgeIAmSanta"></span></button>
+    </div>
+
+    <div class="card hidden" id="panelMySanta">
+      <h2>🎅 Твій Санта</h2>
+      <p class="muted">Хтось із учасників готує тобі подарунок. Ти не знаєш хто, а він тебе знає. Пиши йому сміливо: підказки, розміри, побажання.</p>
+      <div class="chat" id="chatMySanta"></div>
+      <div class="composer"><textarea id="inMySanta" placeholder="Напиши своєму Санті..."></textarea><button id="sendMySanta">➤</button></div>
+      <label style="margin-top:18px">Мій вішлист (його бачить твій Санта)</label>
+      <textarea id="myWish" placeholder="Що б ти хотів отримати? Ідеї, посилання, розміри..."></textarea>
+      <div class="row" style="margin-top:8px"><div class="ok" id="wishOk"></div><button class="small" id="saveWish" style="flex:0">Зберегти</button></div>
+    </div>
+
+    <div class="card hidden" id="panelIAmSanta">
+      <div class="reveal">
+        <div class="muted">Ти Санта для</div>
+        <div class="n" id="gifteeName"></div>
+      </div>
+      <label>Вішлист підопічного</label>
+      <div class="wishbox" id="gifteeWish"></div>
+      <label style="margin-top:16px">Анонімний чат. Твого імені підопічний не побачить</label>
+      <div class="chat" id="chatIAmSanta"></div>
+      <div class="composer"><textarea id="inIAmSanta" placeholder="Спитай щось у підопічного..."></textarea><button id="sendIAmSanta">➤</button></div>
+    </div>
+  </div>
+
+  <!-- Організатор: створення гри -->
+  <div class="hidden" id="setup">
+    <div class="hello"><b>Панель організатора</b><button class="small ghost" style="color:#fff;border-color:#fff" id="logout3">Вийти</button></div>
+    <div class="card">
+      <h2>Створення гри</h2>
+      <p class="muted">Сайт сам розподілить, хто кому Санта, так що пари не випадуть одне одному, і згенерує паролі. Їх ти роздаси учасникам.</p>
+      <label>Учасники, по одному в рядку</label>
+      <textarea id="names" rows="9">Слава
+Аня
+Валік
+Ліза
+Льоша
+Дая
+Діма
+Ангеліна
+Настя</textarea>
+      <label>Пари, які не можуть випасти одне одному (по одній в рядку, через +)</label>
+      <textarea id="couples" rows="4">Слава + Аня
+Валік + Ліза
+Льоша + Дая
+Діма + Ангеліна</textarea>
+      <div class="row">
+        <div><label>Бюджет подарунка</label><input id="budget" placeholder="напр. до 1000 грн"></div>
+        <div><label>Дата обміну</label><input id="date" placeholder="напр. 31 грудня"></div>
+      </div>
+      <div class="err" id="setupErr"></div>
+      <button id="setupGo" style="width:100%">Створити гру</button>
+    </div>
+  </div>
+
+  <!-- Організатор: панель -->
+  <div class="hidden" id="admin">
+    <div class="hello"><b>Панель організатора</b><button class="small ghost" style="color:#fff;border-color:#fff" id="logout2">Вийти</button></div>
+    <div class="card">
+      <h2>Розподіл</h2>
+      <div id="aCheck"></div>
+      <table><thead><tr><th>Санта</th><th></th><th>Дарує</th></tr></thead><tbody id="aPairs"></tbody></table>
+      <button class="ghost" id="reshuffle" style="width:100%;margin-top:14px">🔀 Перемішати заново</button>
+      <p class="muted">Після перемішування паролі й вішлисти залишаються, а чати починаються з нуля.</p>
+    </div>
+    <div class="card">
+      <h2>Паролі учасників</h2>
+      <p class="muted">Роздай кожному його пароль особисто. Адреса сайту: <code id="siteUrl"></code></p>
+      <table><tbody id="aPw"></tbody></table>
+      <button class="ghost small" id="copyAll" style="margin-top:12px">Скопіювати все</button>
+      <span class="ok" id="copyOk"></span>
+    </div>
+    <div class="card">
+      <h2>Бюджет і дата</h2>
+      <div class="row">
+        <div><label>Бюджет</label><input id="aBudget"></div>
+        <div><label>Дата обміну</label><input id="aDate"></div>
+      </div>
+      <div class="row" style="margin-top:10px"><div class="ok" id="aSettingsOk"></div><button class="small" id="aSaveSettings" style="flex:0">Зберегти</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// ВСТАВ СЮДИ АДРЕСУ СКРИПТА GOOGLE (Deploy → Web app URL, закінчується на /exec)
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxrOrBI-ECGnkYyOSgMb6P3NzvqMtHe5mPxkJapnHY2mz9O8cMSiZ2aZyMmJjkPoTLZfg/exec";
+// ============================================================
+
+const $ = id => document.getElementById(id);
+const show = (...ids) => ids.forEach(i => $(i).classList.remove("hidden"));
+const hide = (...ids) => ids.forEach(i => $(i).classList.add("hidden"));
+function store(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+(() => {
+  const s = $("snow");
+  for (let i = 0; i < 28; i++) {
+    const f = document.createElement("div");
+    f.className = "flake"; f.textContent = "❄";
+    f.style.left = Math.random() * 100 + "vw";
+    f.style.fontSize = (8 + Math.random() * 14) + "px";
+    f.style.animationDuration = (8 + Math.random() * 12) + "s";
+    f.style.animationDelay = (-Math.random() * 20) + "s";
+    s.appendChild(f);
+  }
+})();
+
+let PW = "";
+async function api(action, extra = {}) {
+  const r = await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify({ action, pw: PW, ...extra }) });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || "Помилка");
+  return j;
+}
+
+// ---------- вхід ----------
+let pollTimer = null;
+function stopPoll() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
+function toLogin() {
+  stopPoll(); PW = "";
+  hide("player", "admin", "setup"); show("login", "subtitle");
+}
+async function login(pw, silent) {
+  $("loginErr").textContent = "";
+  if (!pw.trim()) { $("loginErr").textContent = "Введи пароль"; return; }
+  $("loginBtn").disabled = true; $("loginBtn").textContent = "Перевіряю...";
+  PW = pw.trim();
+  try {
+    const j = await api("login");
+    store("ss_pw", PW);
+    if (j.role === "admin") openAdmin(j.game); else openPlayer(j.data);
+  } catch (e) {
+    PW = "";
+    if (/пароля немає/.test(e.message)) store("ss_pw", null);
+    if (!silent) $("loginErr").textContent = e.message === "Failed to fetch" ? "Не вдалося підключитися. Спробуй ще раз." : e.message;
+  } finally { $("loginBtn").disabled = false; $("loginBtn").textContent = "Увійти"; }
+}
+$("loginBtn").onclick = () => login($("pw").value);
+$("pw").addEventListener("keydown", e => { if (e.key === "Enter") login($("pw").value); });
+["logout1", "logout2", "logout3"].forEach(id => $(id).onclick = () => { store("ss_pw", null); $("pw").value = ""; toLogin(); });
+
+// ---------- організатор ----------
+function openAdmin(g) {
+  stopPoll();
+  hide("login", "subtitle", "player");
+  if (!g.exists) { hide("admin"); show("setup"); return; }
+  hide("setup"); show("admin"); renderAdmin(g);
+}
+$("setupGo").onclick = async () => {
+  const err = $("setupErr"); err.textContent = "";
+  const names = $("names").value.split("\n").map(s => s.trim()).filter(Boolean);
+  const couples = $("couples").value.split("\n").map(s => s.trim()).filter(Boolean).map(l => l.split("+").map(s => s.trim()));
+  $("setupGo").disabled = true; $("setupGo").textContent = "Створюю...";
+  try {
+    const j = await api("create", { names, couples, budget: $("budget").value.trim(), date: $("date").value.trim() });
+    openAdmin(j.game);
+  } catch (e) { err.textContent = e.message; }
+  finally { $("setupGo").disabled = false; $("setupGo").textContent = "Створити гру"; }
+};
+function renderAdmin(g) {
+  const partner = {}; g.players.forEach(p => { if (p.partner) partner[p.name] = p.partner; });
+  const problems = [];
+  g.players.forEach(p => {
+    if (p.giftee === p.name) problems.push(p.name + " дарує сам собі");
+    if (partner[p.name] && p.giftee === partner[p.name]) problems.push(p.name + " дарує своїй половинці");
+  });
+  if (new Set(g.players.map(p => p.giftee)).size !== g.players.length) problems.push("хтось отримує два подарунки");
+  const ch = $("aCheck"); ch.className = "check " + (problems.length ? "bad" : "good");
+  ch.textContent = problems.length ? "⚠ " + problems.join("; ") : "✓ Ніхто не дарує собі, жодна пара не випала одне одному";
+  const tb = $("aPairs"); tb.textContent = "";
+  g.players.forEach(p => {
+    const tr = document.createElement("tr");
+    [p.name, "→", p.giftee].forEach(t => { const td = document.createElement("td"); td.textContent = t; tr.appendChild(td); });
+    tb.appendChild(tr);
+  });
+  const pw = $("aPw"); pw.textContent = "";
+  g.players.forEach(p => {
+    const tr = document.createElement("tr");
+    const a = document.createElement("td"); a.textContent = p.name;
+    const b = document.createElement("td"); const c = document.createElement("code"); c.textContent = p.password; b.appendChild(c);
+    tr.append(a, b); pw.appendChild(tr);
+  });
+  const url = location.origin + location.pathname;
+  $("siteUrl").textContent = url;
+  $("aBudget").value = g.budget || ""; $("aDate").value = g.date || "";
+  $("copyAll").onclick = async () => {
+    const txt = "Таємний Санта: " + url + "\n\n" + g.players.map(p => p.name + ": " + p.password).join("\n");
+    try { await navigator.clipboard.writeText(txt); $("copyOk").textContent = " Скопійовано"; }
+    catch (e) { $("copyOk").textContent = " Не вдалося скопіювати"; }
+    setTimeout(() => $("copyOk").textContent = "", 2500);
+  };
+}
+$("reshuffle").onclick = async () => {
+  if (!confirm("Перемішати заново? Усі поточні чати почнуться з нуля.")) return;
+  $("reshuffle").disabled = true;
+  try { const j = await api("reshuffle"); renderAdmin(j.game); }
+  catch (e) { alert(e.message); }
+  finally { $("reshuffle").disabled = false; }
+};
+$("aSaveSettings").onclick = async () => {
+  $("aSaveSettings").disabled = true;
+  try { await api("settings", { budget: $("aBudget").value.trim(), date: $("aDate").value.trim() }); $("aSettingsOk").textContent = "Збережено ✓"; }
+  catch (e) { $("aSettingsOk").textContent = e.message; }
+  finally { $("aSaveSettings").disabled = false; setTimeout(() => $("aSettingsOk").textContent = "", 2500); }
+};
+
+// ---------- учасник ----------
+let P = null, open = null;
+function seenKey(which) { return "ss_seen_" + P.name + "_" + P.round + "_" + which; }
+function seen(which) { return parseInt(load(seenKey(which)) || "0", 10); }
+function setBadge(id, n) { const b = $(id); if (n > 0) { b.textContent = n; b.classList.remove("hidden"); } else b.classList.add("hidden"); }
+
+function renderChat(el, msgs, mine) {
+  const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+  const key = msgs.length + "|" + (msgs.length ? msgs[msgs.length - 1].ts : "");
+  if (el.dataset.key === key) return;
+  el.dataset.key = key;
+  el.textContent = "";
+  if (!msgs.length) {
+    const e = document.createElement("div"); e.className = "empty"; e.textContent = "Поки що повідомлень немає"; el.appendChild(e); return;
+  }
+  msgs.forEach(m => {
+    const div = document.createElement("div");
+    const isMe = m.from === mine;
+    div.className = "msg " + (isMe ? "me" : "them");
+    const who = document.createElement("span"); who.className = "who";
+    who.textContent = isMe ? "Я" : (m.from === "santa" ? "🎅 Санта" : "🎁 Підопічний");
+    const t = document.createElement("span"); t.textContent = m.text;
+    div.append(who, t); el.appendChild(div);
+  });
+  if (atBottom || el.dataset.first !== "0") { el.scrollTop = el.scrollHeight; el.dataset.first = "0"; }
+}
+function applyData(d) {
+  P = d;
+  $("pName").textContent = "Привіт, " + d.name + "! 👋";
+  const info = $("pInfo"); info.textContent = "";
+  [["Бюджет", d.budget], ["Обмін подарунками", d.date]].forEach(([k, v]) => {
+    if (!v) return;
+    const el = document.createElement("div"); el.className = "pill"; el.textContent = k;
+    const s = document.createElement("span"); s.textContent = v; el.appendChild(s); info.appendChild(el);
+  });
+  $("gifteeName").textContent = d.giftee;
+  $("gifteeWish").textContent = d.gifteeWish || "Підопічний ще нічого не написав. Можеш спитати в чаті 😉";
+  renderChat($("chatMySanta"), d.mySanta, "giftee");
+  renderChat($("chatIAmSanta"), d.iAmSanta, "santa");
+  if (open === "mySanta") store(seenKey("mySanta"), d.mySanta.length);
+  if (open === "iAmSanta") store(seenKey("iAmSanta"), d.iAmSanta.length);
+  setBadge("badgeMySanta", open === "mySanta" ? 0 : unreadFrom(d.mySanta, "santa", "mySanta"));
+  setBadge("badgeIAmSanta", open === "iAmSanta" ? 0 : unreadFrom(d.iAmSanta, "giftee", "iAmSanta"));
+}
+// непрочитані: повідомлення від іншої сторони після останнього перегляду
+function unreadFrom(msgs, from, which) {
+  return msgs.slice(seen(which)).filter(m => m.from === from).length;
+}
+function openPanel(which) {
+  open = which;
+  $("btnMySanta").classList.toggle("active", which === "mySanta");
+  $("btnIAmSanta").classList.toggle("active", which === "iAmSanta");
+  $("panelMySanta").classList.toggle("hidden", which !== "mySanta");
+  $("panelIAmSanta").classList.toggle("hidden", which !== "iAmSanta");
+  applyData(P);
+  const el = $(which === "mySanta" ? "chatMySanta" : "chatIAmSanta"); el.scrollTop = el.scrollHeight;
+}
+$("btnMySanta").onclick = () => openPanel("mySanta");
+$("btnIAmSanta").onclick = () => openPanel("iAmSanta");
+
+function openPlayer(d) {
+  hide("login", "subtitle", "admin", "setup"); show("player");
+  open = null;
+  $("myWish").value = d.myWish || "";
+  applyData(d);
+  stopPoll();
+  pollTimer = setInterval(async () => {
+    if (document.hidden || !PW) return;
+    try { const j = await api("poll"); applyData(j.data); } catch (e) {}
+  }, 8000);
+}
+document.addEventListener("visibilitychange", async () => {
+  if (!document.hidden && P && PW && pollTimer) { try { const j = await api("poll"); applyData(j.data); } catch (e) {} }
+});
+
+function wireSend(inputId, btnId, chat) {
+  const send = async () => {
+    const text = $(inputId).value.trim();
+    if (!text) return;
+    $(btnId).disabled = true;
+    try { const j = await api("send", { chat, text }); $(inputId).value = ""; applyData(j.data); }
+    catch (e) { alert("Не вдалося надіслати: " + e.message); }
+    finally { $(btnId).disabled = false; }
+  };
+  $(btnId).onclick = send;
+  $(inputId).onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } };
+}
+wireSend("inMySanta", "sendMySanta", "mySanta");
+wireSend("inIAmSanta", "sendIAmSanta", "iAmSanta");
+
+$("saveWish").onclick = async () => {
+  $("saveWish").disabled = true;
+  try { await api("wish", { text: $("myWish").value.trim() }); $("wishOk").textContent = "Збережено ✓"; }
+  catch (e) { $("wishOk").textContent = e.message; }
+  finally { $("saveWish").disabled = false; setTimeout(() => $("wishOk").textContent = "", 2500); }
+};
+
+// ---------- старт ----------
+if (!SCRIPT_URL) { show("noconfig"); hide("subtitle"); }
+else {
+  toLogin();
+  const saved = load("ss_pw");
+  if (saved) { $("pw").value = saved; login(saved, true); }
+}
+</script>
+</body>
+</html>
