@@ -133,8 +133,8 @@
   <div class="hidden" id="setup">
     <div class="hello"><b>Панель організатора</b><button class="small ghost" style="color:#fff;border-color:#fff" id="logout3">Вийти</button></div>
     <div class="card">
-      <h2>Створення гри</h2>
-      <p class="muted">Сайт сам розподілить, хто кому Санта, так що пари не випадуть одне одному, і згенерує паролі. Їх ти роздаси учасникам.</p>
+      <h2 id="setupTitle">Створення гри</h2>
+      <p class="muted" id="setupHint">Сайт сам розподілить, хто кому Санта, з урахуванням заборон, і згенерує паролі. Їх ти роздаси учасникам.</p>
       <label>Учасники, по одному в рядку</label>
       <textarea id="names" rows="9">Слава
 Аня
@@ -145,8 +145,8 @@
 Діма
 Ангеліна
 Настя</textarea>
-      <label>Пари, які не можуть випасти одне одному (по одній в рядку, через +)</label>
-      <textarea id="couples" rows="4">Слава + Аня
+      <label>Хто не може випасти одне одному (по дві людини в рядку, через +; в одної людини може бути кілька таких рядків)</label>
+      <textarea id="couples" rows="8">Слава + Аня
 Валік + Ліза
 Льоша + Дая
 Діма + Ангеліна</textarea>
@@ -155,7 +155,10 @@
         <div><label>Дата обміну</label><input id="date" placeholder="напр. 31 грудня"></div>
       </div>
       <div class="err" id="setupErr"></div>
-      <button id="setupGo" style="width:100%">Створити гру</button>
+      <div class="row" style="margin-top:6px">
+        <button class="ghost hidden" id="setupCancel">Скасувати</button>
+        <button id="setupGo">Створити гру</button>
+      </div>
     </div>
   </div>
 
@@ -165,9 +168,10 @@
     <div class="card">
       <h2>Розподіл</h2>
       <div id="aCheck"></div>
-      <table><thead><tr><th>Санта</th><th></th><th>Дарує</th></tr></thead><tbody id="aPairs"></tbody></table>
+      <table><thead><tr><th>Санта</th><th></th><th>Дарує</th><th>Не може дарувати</th></tr></thead><tbody id="aPairs"></tbody></table>
       <button class="ghost" id="reshuffle" style="width:100%;margin-top:14px">🔀 Перемішати заново</button>
       <p class="muted">Після перемішування паролі й вішлисти залишаються, а чати починаються з нуля.</p>
+      <button class="ghost small" id="editGame">✏️ Змінити учасників і заборони</button>
     </div>
     <div class="card">
       <h2>Паролі учасників</h2>
@@ -190,7 +194,7 @@
 <script>
 // ============================================================
 // ВСТАВ СЮДИ АДРЕСУ СКРИПТА GOOGLE (Deploy → Web app URL, закінчується на /exec)
-const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxrOrBI-ECGnkYyOSgMb6P3NzvqMtHe5mPxkJapnHY2mz9O8cMSiZ2aZyMmJjkPoTLZfg/exec";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxPSw8lCYO1qI97cUpUsZMWjXxpHkNx0wKoks2SYYw0gA7lmdKEhcf3KIQD5xw5WLz03Q/exec";
 // ============================================================
 
 const $ = id => document.getElementById(id);
@@ -247,37 +251,55 @@ $("pw").addEventListener("keydown", e => { if (e.key === "Enter") login($("pw").
 ["logout1", "logout2", "logout3"].forEach(id => $(id).onclick = () => { store("ss_pw", null); $("pw").value = ""; toLogin(); });
 
 // ---------- організатор ----------
+let G = null, editing = false;
 function openAdmin(g) {
-  stopPoll();
+  stopPoll(); G = g; editing = false;
   hide("login", "subtitle", "player");
-  if (!g.exists) { hide("admin"); show("setup"); return; }
+  if (!g.exists) { hide("admin", "setupCancel"); show("setup"); return; }
   hide("setup"); show("admin"); renderAdmin(g);
 }
+$("editGame").onclick = () => {
+  editing = true;
+  $("setupTitle").textContent = "Учасники і заборони";
+  $("setupHint").textContent = "Після збереження розподіл зробиться заново, а чати почнуться з нуля. Паролі й вішлисти тих, хто вже є в грі, залишаться.";
+  $("names").value = G.players.map(p => p.name).join("\n");
+  const seen = new Set(), lines = [];
+  G.players.forEach(p => p.excludes.forEach(x => {
+    const k = [p.name, x].sort().join("|");
+    if (!seen.has(k)) { seen.add(k); lines.push(p.name + " + " + x); }
+  }));
+  $("couples").value = lines.join("\n");
+  $("budget").value = G.budget || ""; $("date").value = G.date || "";
+  $("setupGo").textContent = "Зберегти і розподілити";
+  hide("admin"); show("setup", "setupCancel");
+};
+$("setupCancel").onclick = () => { editing = false; hide("setup"); show("admin"); };
 $("setupGo").onclick = async () => {
   const err = $("setupErr"); err.textContent = "";
   const names = $("names").value.split("\n").map(s => s.trim()).filter(Boolean);
   const couples = $("couples").value.split("\n").map(s => s.trim()).filter(Boolean).map(l => l.split("+").map(s => s.trim()));
   $("setupGo").disabled = true; $("setupGo").textContent = "Створюю...";
   try {
-    const j = await api("create", { names, couples, budget: $("budget").value.trim(), date: $("date").value.trim() });
+    if (editing && !confirm("Зробити розподіл заново? Чати почнуться з нуля.")) return;
+    const j = await api("create", { names, couples, replace: editing, budget: $("budget").value.trim(), date: $("date").value.trim() });
     openAdmin(j.game);
   } catch (e) { err.textContent = e.message; }
-  finally { $("setupGo").disabled = false; $("setupGo").textContent = "Створити гру"; }
+  finally { $("setupGo").disabled = false; $("setupGo").textContent = editing ? "Зберегти і розподілити" : "Створити гру"; }
 };
 function renderAdmin(g) {
-  const partner = {}; g.players.forEach(p => { if (p.partner) partner[p.name] = p.partner; });
+
   const problems = [];
   g.players.forEach(p => {
     if (p.giftee === p.name) problems.push(p.name + " дарує сам собі");
-    if (partner[p.name] && p.giftee === partner[p.name]) problems.push(p.name + " дарує своїй половинці");
+    if (p.excludes.includes(p.giftee)) problems.push(p.name + " дарує " + p.giftee + ", а це заборонено");
   });
   if (new Set(g.players.map(p => p.giftee)).size !== g.players.length) problems.push("хтось отримує два подарунки");
   const ch = $("aCheck"); ch.className = "check " + (problems.length ? "bad" : "good");
-  ch.textContent = problems.length ? "⚠ " + problems.join("; ") : "✓ Ніхто не дарує собі, жодна пара не випала одне одному";
+  ch.textContent = problems.length ? "⚠ " + problems.join("; ") : "✓ Ніхто не дарує собі і нікому з заборонених";
   const tb = $("aPairs"); tb.textContent = "";
   g.players.forEach(p => {
     const tr = document.createElement("tr");
-    [p.name, "→", p.giftee].forEach(t => { const td = document.createElement("td"); td.textContent = t; tr.appendChild(td); });
+    [p.name, "→", p.giftee, p.excludes.join(", ")].forEach((t, i) => { const td = document.createElement("td"); td.textContent = t; if (i === 3) td.className = "muted"; tr.appendChild(td); });
     tb.appendChild(tr);
   });
   const pw = $("aPw"); pw.textContent = "";
